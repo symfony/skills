@@ -82,6 +82,8 @@ For example:
 - a bypass of a security control, like an SSRF filter, a sanitizer, an access
   rule, a signature or the trusted proxies;
 - a leak of credentials or secrets, or an open redirect;
+- unsafe content from a third party that our code outputs, like the SVG images
+  of an icon API. The code that outputs the content must make it safe;
 - a DoS from untrusted input, like a crash or an exponential parse time on a
   small payload;
 - a regression of an earlier fix. It gets its own advisory, whose versions
