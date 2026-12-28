@@ -37,7 +37,7 @@ The rest is covered, protected members included. The table gives the common case
 | Class | Add an interface. Change the parent, when the old parent stays an ancestor. | Remove, rename, make `final` or `abstract`, remove an interface. |
 | Public or protected member | Add it. Move it to a parent class. | Remove, rename, reduce its visibility, make it `final`, make a protected member public, switch between static and non-static. |
 | Method signature | Rename an argument whose name is not covered. Remove the last optional arguments. Remove the `void` return type. | Add an argument, even an optional one. Add, change or remove a type or a default value. |
-| Constructor | Add an optional argument at the end. Give a default value to an argument. Remove the type of an argument. | Add a required argument. Change or remove a default value. Add or change a type. |
+| Constructor | Add one without required arguments. Add an optional argument at the end. Give a default value to an argument. Remove the type of an argument. | Add a required argument. Change or remove a default value. Add or change a type. |
 | Private member | Everything in a class. In a trait, add it or make it more visible. | In a trait, the rest, because the classes that use the trait can call it. |
 | Interface | Add a constant. Move a method to a parent interface. Add a parent interface without new methods. | Everything else, adding a method included. |
 | Constant | Add it. | Remove or rename it. Change its value when config files or serialized data can contain it. |
@@ -47,7 +47,8 @@ A few cases are easy to get wrong:
 - Widening the type of an argument breaks the classes that override the method, since PHP rejects their narrower signature. In a minor version, do it only on final code. Removing the type of a constructor argument is also allowed.
 - Nobody overrides a final method, so only its callers count. It may gain optional arguments, accept a wider type, or return a narrower one. This applies to the native `final` keyword and to a plain `@final`, but not yet to `@final since ...`.
 - Argument names are covered in the constructors of attributes, and in methods tagged with `@arguments-by-name`, `@optional-arguments-by-name` or `@stable-parameter-names`. Never rename those. With the first two tags, a new optional argument can go anywhere after the required ones. With `@optional-arguments-by-name`, a required argument cannot become optional.
-- A changed constant value, or a constructor added to a class that had none, is allowed but must be in the upgrade notes.
+- Give a class its first constructor only when every argument is optional. Otherwise `new Foo()` breaks.
+- You may change a constant value or add a constructor, but list it in the upgrade notes.
 - Public API is more than PHP signatures. Config options, service ids, container parameters, Twig functions and blocks, command names and Stimulus values count too.
 
 ## Conventions of a deprecation
@@ -93,15 +94,24 @@ if (false) {
     /**
      * @deprecated since Symfony 8.2, use Symfony\Component\Bar\NewName instead
      */
-    class OldName
+    class OldName extends NewName
     {
     }
 }
 ```
 
-The class in `if (false)` is for IDEs, static analysis and the Composer class map.
+The class in `if (false)` is for IDEs, static analysis and the Composer class map. It extends `NewName`. Without that, PHPStan would report undefined methods on code that still uses the old name.
 
 PHP doesn't autoload a class for `instanceof` or for a type check. With the code above, `$new instanceof OldName` is false, and passing the object to `function (OldName $foo)` throws a `TypeError`, until something else loads `OldName`. When users receive instances of the class and check them against the old name, declare the alias at the end of `NewName.php`, and replace the one of `OldName.php` with `class_exists(NewName::class);`. The cost is that the notice is lost when `NewName` loads first.
+
+In `NewName.php`, guard the alias when the old name comes from another package. An older version of that package can still have the real class, and PHP warns when that class is loaded first. For an interface, use `interface_exists()`.
+
+```php
+// end of NewName.php
+if (!class_exists(OldName::class, false)) {
+    class_alias(NewName::class, OldName::class);
+}
+```
 
 Major: delete the old file and the alias.
 
