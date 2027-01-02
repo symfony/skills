@@ -54,15 +54,21 @@ which commit the copy comes from.
 | [symfony/ai](https://github.com/symfony/ai) | main | `pr-review` |
 | [twigphp/Twig](https://github.com/twigphp/Twig) | 3.x | `pr-review` |
 
-Never edit a copy. Change the skill here, then run this command in each project
-and open a pull request there:
+Never edit a copy. Change the skill here instead. Every Monday, a workflow in each
+project opens a pull request with the changes of the week. If the previous pull
+request is still open, the workflow updates it. Check whether the AGENTS.md of the
+project needs a change too, then merge the pull request like any other.
+
+If you don't want to wait for Monday, run the workflow by hand from the "Actions"
+tab of the project. You can also run this command in the project and open the pull
+request yourself:
 
 ```bash
 npx skills update -p -y
 ```
 
-One update can cover several changes. When a project has several maintained
-branches, update the oldest one that has the copy, then merge it up.
+When a project has several maintained branches, update the oldest one that has the
+copy, then merge it up.
 
 To add a copy to a project, run this command. Then put the rules of the project in
 its AGENTS.md, and add the project to the list above:
@@ -70,6 +76,31 @@ its AGENTS.md, and add the project to the list above:
 ```bash
 npx skills add symfony/skills --skill pr-review -p -a codex -y
 ```
+
+Then add this workflow to the default branch of the project, for example in
+`.github/workflows/update-skills.yml`:
+
+```yaml
+name: Update the shared agent skills
+
+on:
+    schedule:
+        - cron: '23 6 * * 1'
+    workflow_dispatch:
+
+permissions: {}
+
+jobs:
+    update-skills:
+        permissions:
+            contents: write
+            pull-requests: write
+        uses: symfony/skills/.github/workflows/update-copies.yml@main
+        with:
+            branch: '7.4' # the branch to update
+```
+
+The settings of the project must allow GitHub Actions to create pull requests.
 
 Copy only the skills that contributors need. Maintainers install the other ones
 in their home directory.
