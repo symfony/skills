@@ -8,6 +8,8 @@ and Symfony AI use across these projects.
 | [pr-review](skills/pr-review/SKILL.md) | Reviews a pull request rigorously and makes it merge-ready, in any project. |
 | [pr-merge](skills/pr-merge/SKILL.md) | Merges a reviewed pull request the way the Symfony core team does, with one merge commit that archives the discussion. |
 | [public-api](skills/public-api/SKILL.md) | Names, changes, deprecates and removes public API without breaking users, following the Symfony backward compatibility promise. |
+| [docs-writing](skills/docs-writing/SKILL.md) | Writes user documentation that is correct and easy to read, in the style of the Symfony docs. |
+| [docs-check](skills/docs-check/SKILL.md) | Finds the places where existing documentation no longer matches the code. |
 | [security-triage](skills/security-triage/SKILL.md) | Decides whether a report is a vulnerability, a hardening or not a security issue. |
 | [security-variant-analysis](skills/security-variant-analysis/SKILL.md) | Looks for other ways to reach a flaw that a fix doesn't cover. |
 | [security-advisory](skills/security-advisory/SKILL.md) | Takes a vulnerability from its private report to a published advisory and CVE Record. |
