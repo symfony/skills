@@ -35,6 +35,7 @@ A fluent text hides its errors, from the author and from the reviewers. Before y
 
 ## Put it in the right place
 
+- Find out where the project keeps its docs. Some projects want them in the same pull request as the feature. Others keep them in another repository, and need a second pull request there.
 - A reference page says what something is, and follows the structure of the software. A cookbook reaches a goal, and follows the problem of the user. Don't mix them. Some projects, such as symfony/symfony-docs, don't accept cookbooks.
 - Add to the page that already covers the topic before you create a new one. Don't insert a section in the middle of another one, or after the closing links.
 - Go from the basics to the configuration, then to the extension points, then to testing and debugging.

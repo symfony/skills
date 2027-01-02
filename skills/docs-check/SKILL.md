@@ -15,41 +15,54 @@ Documentation breaks silently. A rename leaves the old name in a page, and no te
 
 Report the findings by default. Edit the docs only when the user asks for it. Never commit, push or open a pull request without being asked.
 
-Read the AGENTS.md of the project first, and look for its documentation tools. Run them before you start, and don't redo by hand what they already check.
+The project decides where its docs live and how it validates them. When its rules disagree with this skill, the project wins.
 
 The lists below are examples to start from, not limits.
 
-## Step 1: Set the scope
+## Step 1: Find out how the project documents
 
-- Find the pages, for example in `docs/`, `doc/`, `src/*/doc/`, the READMEs of the packages and their bridges, and the examples.
-- Compare each page with the code of the same version. When the docs live in another repository, such as symfony/symfony-docs, check out the matching branches of both.
-- After a change, search for what it touched. Take the old names from the diff and search all the pages for them. Check the whole documentation only when the user asks for it, or before a release.
+Read the AGENTS.md, the contribution rules and the CI workflows, and answer three questions:
+
+- **Where are the docs?** They can be in `docs/`, in a `doc/` directory per package, in the READMEs, or in another repository.
+- **What do they describe?** Count the kinds of references in a few pages. The docs of a PHP library name classes and config options. The docs of a frontend package name Twig components, Stimulus controllers and JavaScript events, and a check of the PHP classes finds almost nothing there.
+- **What does the CI check?** A style linter such as DOCtor-RST doesn't know the code. A build finds broken `:doc:` and `:ref:` targets, but it accepts a `:class:` role for a class that doesn't exist. Run these tools, and don't redo by hand what they check.
+
+Then set the scope:
+
+- **The docs are in the repository.** Compare them with the code of the same checkout.
+- **The docs are in another repository.** Check out the branch of the docs that matches the branch of the code. Check the READMEs in the code repository too. Report which repository each finding belongs to, because the fix is a separate pull request there.
+- **After a change**, take the names that the diff removes or renames, and search all the pages for them, in both repositories. Check the whole documentation only when the user asks for it, or before a release.
 
 Skip the files that describe the past or that nobody edits:
 
-- `CHANGELOG.md`, `UPGRADE.md` and the "before" part of an upgrade example;
+- changelogs, upgrade notes, and the "before" part of an upgrade example;
 - generated files, `vendor/` and `node_modules/`;
 - test fixtures, and the instructions for agents.
 
-Done when you have the list of the pages and the version of the code to compare them with.
+Done when you have the list of the pages, the version of the code to compare them with, and the kinds of references to check.
 
 ## Step 2: Extract the references and check them
 
-Look up each reference where the code defines it:
+Start with the kinds of references that the project uses most. Look up each one where the code defines it:
 
 | Reference | Where to check it |
 | --- | --- |
 | Class, interface, attribute, `use` statement, `:class:` role | The file that declares it. |
 | Method, `:method:` role, constant | The class, its parents, its interfaces and its traits. |
 | Arguments of a constructor, a method or an attribute | The signature: names, order, types and required arguments. |
-| Config option | The `Configuration` class or the `configure()` method of the bundle, and the code that reads the option. |
+| Config option | The `Configuration` class, or the `configure()` method of the bundle or its extension, and the code that reads the option. |
+| DSN and its options | The transport factory of the bridge. |
 | Default value, unit or limit | The code that applies it. |
 | Exception | The code that throws it, and any wrapper that catches or converts it. |
 | Service id, container parameter, tag | The service definitions of the bundle. |
 | Command and its options | The command class, or the output of `--help`. |
-| Twig function, filter or block | The extension or the template. |
+| Twig function, filter, tag or block | The extension or the template. |
+| Twig component and its props | The class with `#[AsTwigComponent]`, or the `{% props %}` tag of the template. |
+| Stimulus value, target or action, `data-*` attribute | The `static values` and `static targets` of the controller, in the TypeScript source. |
+| JavaScript event and its payload | The `dispatch()` call in the controller. Its prefix can differ from the name of the controller. |
 | Composer or npm package | The `name` in its `composer.json` or `package.json`. |
-| Path of a file, link to an example, `:doc:` and `:ref:` targets | The file or the label. |
+| Model, provider feature | The model catalog of the bridge. |
+| Path of a file, link to an example | The file. |
 
 A script can extract the class names and the paths and check that they exist. Validate the script before you trust its result. Give it a reference that you know is wrong, and watch it fail.
 
@@ -68,8 +81,8 @@ Done when each reference in the scope is confirmed, wrong, or listed as not chec
 
 Before you report a reference as missing, check whether:
 
-- it belongs to a dependency. Look in `vendor/`, or in the source of the version that the project allows;
-- it is a namespace, not a class. Pages often link to one instead of listing its classes;
+- it belongs to another package, even in the same namespace. For example, `Symfony\Component\Panther` and `Symfony\Component\Mercure` are not in symfony/symfony. Look in `vendor/`, or in the source of the version that the project allows;
+- it is a namespace or a function, not a class. Pages often link to a namespace instead of listing its classes, and `use function` imports names such as `Symfony\Component\String\u`;
 - it is an example name, for example in the `App\` or `Acme\` namespace;
 - it is created at runtime, such as a class alias, a magic method or a generated service id;
 - it exists on another maintained branch. The page can then be right on that branch;
@@ -93,7 +106,7 @@ End with the number of pages checked, and with what you did not check and why. W
 ## Step 5: Fix, when asked
 
 - Change only the wrong reference, and the sentences that depend on it. Don't rewrite the page on the way.
-- Search the other pages for the same reference, and fix them together.
+- Search the other pages for the same reference, and fix them together. Regenerate the committed files that are built from the pages.
 - When a fix needs new prose, follow `docs-writing`.
 - Fix the oldest maintained branch where the page is wrong, unless the project says otherwise.
 - Run the linter and the build of the docs, then check the new references as in step 2.
